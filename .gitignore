@@ -1,6 +1,12 @@
 # Cache berita yang dibuat otomatis oleh aplikasi
 /cache_berita.json
 
+# Dependensi dan cache build frontend
+node_modules/
+
+# CSS hasil build Tailwind (dibuat ulang dengan: npm run build)
+/assets/css/app.css
+
 # Konfigurasi lokal dan rahasia
 .env
 .env.*
