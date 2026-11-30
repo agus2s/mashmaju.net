@@ -10,6 +10,7 @@ $cfg = [
     'bio'       => 'Hubungi media sosial kami:',
     'logo'      => 'assets/img/banner.webp',
     'situs'     => 'https://masyamsulhuda.sch.id',
+    'domain'    => 'mashmaju.net', // fallback alamat web jika HTTP_HOST tidak tersedia
     'jumlah_berita' => 6,        // jumlah berita yang ditampilkan
     'cache_menit'   => 15,       // lama cache berita
     'cache_file'    => __DIR__ . '/cache_berita.json',
@@ -193,6 +194,31 @@ function ambil_berita(array $cfg): array
     return [];
 }
 
+/** Alamat web saat ini, dipakai untuk QR code dan teks tampilan */
+function alamat_web(string $fallback): array
+{
+    $host = (string) ($_SERVER['HTTP_HOST'] ?? '');
+    $pola = '/^(?:localhost|(?:[a-z0-9-]+\.)+[a-z]{2,}|(?:\d{1,3}\.){3}\d{1,3})(?::\d+)?$/i';
+    if (!preg_match($pola, $host)) {
+        $host = $fallback;
+    }
+
+    $https = (!empty($_SERVER['HTTPS']) && strtolower((string) $_SERVER['HTTPS']) !== 'off')
+        || strtolower((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https';
+
+    $path = str_replace('\\', '/', dirname((string) ($_SERVER['SCRIPT_NAME'] ?? '/')));
+    if ($path === '.' || $path === '/') {
+        $path = '';
+    }
+
+    $tampil = rtrim((preg_replace('/:\d+$/', '', $host) ?? $host) . $path, '/');
+
+    return [
+        'url'    => ($https ? 'https' : 'http') . '://' . $host . $path . '/',
+        'tampil' => $tampil,
+    ];
+}
+
 function ikon(string $nama): string
 {
     $brands = [
@@ -215,6 +241,7 @@ function ikon(string $nama): string
 }
 
 $berita = ambil_berita($cfg);
+$alamat = alamat_web($cfg['domain']);
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -226,11 +253,14 @@ $berita = ambil_berita($cfg);
 <meta property="og:title" content="<?= e($cfg['nama']) ?>">
 <meta property="og:description" content="<?= e($cfg['bio']) ?>">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&amp;display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/css/app.css">
 <meta property="og:image" content="<?= e($cfg['logo']) ?>">
 <link rel="icon" href="<?= e($cfg['logo']) ?>">
 </head>
-<body class="min-h-screen px-4 pb-[max(32px,env(safe-area-inset-bottom))] pt-[max(32px,env(safe-area-inset-top))] font-sans text-white [background:linear-gradient(160deg,#000000,#071315)_fixed]">
+<body class="min-h-screen px-4 pb-[max(32px,env(safe-area-inset-bottom))] pt-[max(32px,env(safe-area-inset-top))] font-inter text-white [background:linear-gradient(160deg,#000000,#071315)_fixed]">
 <main class="mx-auto max-w-[680px] text-center">
 
   <img class="mx-auto mb-6 block h-auto w-full rounded-[14px]" src="<?= e($cfg['logo']) ?>" alt="Logo <?= e($cfg['nama']) ?>" width="1855" height="848">
@@ -281,8 +311,8 @@ $berita = ambil_berita($cfg);
   <?php endforeach; ?>
 
   <div class="mx-auto mt-[30px] hidden text-[0.88rem] text-white/70 md:block">
-    <img class="mx-auto mb-2.5 block h-36 w-36 rounded-xl bg-white p-2" src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&amp;data=https%3A%2F%2Fmashmaju.net" alt="QR code untuk membuka mashmaju.net" width="144" height="144" loading="lazy">
-    <div class="font-semibold text-[#fc9001]">Alamat web ini: mashmaju.net</div>
+    <img class="mx-auto mb-2.5 block h-36 w-36 rounded-xl bg-white p-2" src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&amp;data=<?= e(rawurlencode($alamat['url'])) ?>" alt="QR code untuk membuka <?= e($alamat['tampil']) ?>" width="144" height="144" loading="lazy">
+    <div class="text-base font-semibold text-[#fc9001] md:text-lg">Scan untuk mengakses <?= e($alamat['tampil']) ?> di ponsel!</div>
   </div>
 
   <footer class="mt-[34px] text-xs text-white/60">&copy; <?= date('Y') ?> <?= e($cfg['nama']) ?></footer>

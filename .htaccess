@@ -1,0 +1,80 @@
+# =========================================================
+#  .htaccess — mashmaju.net / PMBM 2027
+# =========================================================
+
+Options -Indexes -MultiViews
+DirectoryIndex index.php
+ServerSignature Off
+
+# ---------------------------------------------------------
+#  Paksa HTTPS (aman di belakang proxy / reverse proxy)
+# ---------------------------------------------------------
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # Blokir direktori yang tidak boleh diakses publik
+  RewriteRule ^(?:node_modules|resources|\.git)(?:/|$) - [F,L]
+
+  # Redirect HTTP -> HTTPS.
+  # Kondisi ke-2 mencegah loop jika proxy meneruskan X-Forwarded-Proto: https
+  RewriteCond %{HTTPS} !=on
+  RewriteCond %{HTTP:X-Forwarded-Proto} !^https(?:,|$)
+  RewriteRule ^.*$ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+</IfModule>
+
+# ---------------------------------------------------------
+#  MIME type untuk aset build Vite
+# ---------------------------------------------------------
+<IfModule mod_mime.c>
+  AddType font/woff2 .woff2
+  AddType font/woff  .woff
+  AddType image/webp .webp
+  AddType application/json .json
+</IfModule>
+
+# ---------------------------------------------------------
+#  Kompresi teks (font WOFF2 sudah terkompresi, tidak perlu)
+# ---------------------------------------------------------
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/plain text/css text/xml \
+    application/json application/javascript application/xml image/svg+xml
+</IfModule>
+
+# ---------------------------------------------------------
+#  Cache & header keamanan
+# ---------------------------------------------------------
+<IfModule mod_headers.c>
+  # HTML/PHP selalu segar (alur dinamis untuk QR & berita)
+  <FilesMatch "\.(php|html?)$">
+    Header set Cache-Control "no-cache, no-store, must-revalidate"
+    Header set Pragma "no-cache"
+  </FilesMatch>
+
+  # CSS hasil build: cache pendek supaya deploy baru cepat terlihat
+  <FilesMatch "\.css$">
+    Header set Cache-Control "public, max-age=3600, must-revalidate"
+  </FilesMatch>
+
+  # Font & gambar: cache lebih lama
+  <FilesMatch "\.(woff2?|webp|png|jpe?g|gif|svg|ico)$">
+    Header set Cache-Control "public, max-age=604800"
+  </FilesMatch>
+
+  Header set X-Content-Type-Options "nosniff"
+  Header set X-Frame-Options "SAMEORIGIN"
+  Header set Referrer-Policy "strict-origin-when-cross-origin"
+  Header set Permissions-Policy "geolocation=(), microphone=(), camera=()"
+</IfModule>
+
+# ---------------------------------------------------------
+#  Lindungi file sensitif
+# ---------------------------------------------------------
+<FilesMatch "^(\.env.*|\.git.*|.*\.log|cache_berita\.json|package(-lock)?\.json|vite\.config\.js)$">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+  </IfModule>
+</FilesMatch>
