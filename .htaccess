@@ -17,6 +17,8 @@ ServerSignature Off
 
   # Redirect HTTP -> HTTPS.
   # Kondisi ke-2 mencegah loop jika proxy meneruskan X-Forwarded-Proto: https
+  # Jangan paksa HTTPS untuk localhost dan alamat loopback.
+  RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1)(:\d+)?$ [NC]
   RewriteCond %{HTTPS} !=on
   RewriteCond %{HTTP:X-Forwarded-Proto} !^https(?:,|$)
   RewriteRule ^.*$ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
