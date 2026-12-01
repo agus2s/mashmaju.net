@@ -240,7 +240,16 @@ function ikon(string $nama): string
         . ($icons[$nama] ?? $icons['globe']) . '</svg>';
 }
 
-$berita = ambil_berita($cfg);
+/* =====================================================
+   RUTE JSON: daftar berita, dimuat menyusul oleh JavaScript
+   GET index.php?berita=1
+   ===================================================== */
+if (($_GET['berita'] ?? '') === '1') {
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode(ambil_berita($cfg), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    exit;
+}
+
 $alamat = alamat_web($cfg['domain']);
 ?>
 <!DOCTYPE html>
@@ -281,29 +290,19 @@ $alamat = alamat_web($cfg['domain']);
   <?php endforeach; ?>
 
   <h2 class="mb-3 mt-[26px] border-b border-[#016774] pb-2 text-base font-bold tracking-[0.2px] text-[#fc9001]">Berita Terbaru</h2>
-  <?php if ($berita): ?>
-    <ul class="list-none text-left">
-      <?php foreach ($berita as $b): ?>
-        <li class="mb-3">
-          <a class="flex gap-3 overflow-hidden rounded-[14px] border border-white/10 bg-white/[0.06] text-white no-underline transition duration-150 hover:scale-[1.015] hover:border-[#016774] hover:shadow-[0_6px_18px_rgba(252,144,1,0.15)] focus-visible:scale-[1.015] focus-visible:border-[#016774] focus-visible:shadow-[0_6px_18px_rgba(252,144,1,0.15)]" href="<?= e($b['url']) ?>" target="_blank" rel="noopener">
-            <?php if ($b['gambar'] !== ''): ?>
-              <img class="w-24 min-h-24 shrink-0 bg-[#016774]/40 object-cover max-[420px]:w-20" src="<?= e($b['gambar']) ?>" alt="" loading="lazy">
-            <?php endif; ?>
-            <div class="min-w-0 <?= $b['gambar'] === '' ? 'p-[14px_18px]' : 'p-3.5' ?>">
-              <?php if ($b['tanggal'] !== ''): ?><div class="text-xs font-semibold text-[#fc9001]"><?= e($b['tanggal']) ?></div><?php endif; ?>
-              <div class="mt-0.5 text-[0.97rem] font-bold leading-[1.35]"><?= e($b['judul']) ?></div>
-              <?php if ($b['ringkas'] !== ''): ?><div class="mt-1 hidden text-[0.82rem] leading-[1.4] text-white/60 min-[421px]:block"><?= e($b['ringkas']) ?></div><?php endif; ?>
-            </div>
-          </a>
-        </li>
-      <?php endforeach; ?>
-    </ul>
-    <a class="mt-1.5 inline-block text-[0.92rem] font-semibold text-[#fc9001] underline underline-offset-[3px]" href="<?= e($cfg['situs']) ?>/blog" target="_blank" rel="noopener">Lihat semua berita &rarr;</a>
-  <?php else: ?>
-    <div class="rounded-[14px] border border-white/10 bg-white/[0.06] p-4 text-center text-[0.92rem] text-white/70">Berita belum dapat dimuat saat ini.
-      <a class="mt-1.5 inline-block text-[0.92rem] font-semibold text-[#fc9001] underline underline-offset-[3px]" href="<?= e($cfg['situs']) ?>/blog" target="_blank" rel="noopener">Buka situs sekolah &rarr;</a>
-    </div>
-  <?php endif; ?>
+  <ul id="daftar-berita" class="list-none text-left" aria-busy="true" aria-live="polite">
+    <?php for ($i = 0; $i < $cfg['jumlah_berita']; $i++): ?>
+      <li class="mb-3" aria-hidden="true"><div class="h-24 animate-pulse rounded-[14px] border border-white/10 bg-white/[0.06]"></div></li>
+    <?php endfor; ?>
+  </ul>
+  <div id="berita-kosong" class="hidden rounded-[14px] border border-white/10 bg-white/[0.06] p-4 text-center text-[0.92rem] text-white/70">Berita belum dapat dimuat saat ini.
+    <a class="mt-1.5 inline-block text-[0.92rem] font-semibold text-[#fc9001] underline underline-offset-[3px]" href="<?= e($cfg['situs']) ?>/blog" target="_blank" rel="noopener">Buka situs sekolah &rarr;</a>
+  </div>
+  <a id="berita-selengkapnya" class="mt-1.5 hidden text-[0.92rem] font-semibold text-[#fc9001] underline underline-offset-[3px]" href="<?= e($cfg['situs']) ?>/blog" target="_blank" rel="noopener">Lihat semua berita &rarr;</a>
+  <noscript>
+    <style>#daftar-berita{display:none}</style>
+    <p class="text-[0.92rem] text-white/70"><a class="font-semibold text-[#fc9001] underline underline-offset-[3px]" href="<?= e($cfg['situs']) ?>/blog" target="_blank" rel="noopener">Lihat semua berita di situs sekolah &rarr;</a></p>
+  </noscript>
 
   <h2 class="mb-3 mt-[26px] border-b border-[#016774] pb-2 text-base font-bold tracking-[0.2px] text-[#fc9001]"><?= e($cfg['grup']['judul']) ?></h2>
   <?php foreach ($cfg['grup']['tombol'] as $t): ?>
@@ -317,5 +316,83 @@ $alamat = alamat_web($cfg['domain']);
 
   <footer class="mt-[34px] text-xs text-white/60">&copy; <?= date('Y') ?> <?= e($cfg['nama']) ?></footer>
 </main>
+<script>
+(() => {
+  'use strict';
+
+  const list = document.getElementById('daftar-berita');
+  const kosong = document.getElementById('berita-kosong');
+  const selengkapnya = document.getElementById('berita-selengkapnya');
+  if (!list) return;
+
+  let sudahDimuat = false;
+
+  const el = (tag, kelas = '', teks = '') => {
+    const n = document.createElement(tag);
+    if (kelas) n.className = kelas;
+    if (teks) n.textContent = teks;
+    return n;
+  };
+
+  async function muatBerita() {
+    if (sudahDimuat) return;
+    sudahDimuat = true;
+
+    try {
+      const res = await fetch('?berita=1', { headers: { Accept: 'application/json' } });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+
+      const data = await res.json();
+      if (!Array.isArray(data) || data.length === 0) throw new Error('kosong');
+
+      const frag = document.createDocumentFragment();
+      for (const b of data) {
+        const li = el('li', 'mb-3');
+        const a = el('a', 'flex gap-3 overflow-hidden rounded-[14px] border border-white/10 bg-white/[0.06] text-white no-underline transition duration-150 hover:scale-[1.015] hover:border-[#016774] hover:shadow-[0_6px_18px_rgba(252,144,1,0.15)] focus-visible:scale-[1.015] focus-visible:border-[#016774] focus-visible:shadow-[0_6px_18px_rgba(252,144,1,0.15)]');
+        a.href = b.url;
+        a.target = '_blank';
+        a.rel = 'noopener';
+
+        if (b.gambar) {
+          const img = el('img', 'w-24 min-h-24 shrink-0 bg-[#016774]/40 object-cover max-[420px]:w-20');
+          img.src = b.gambar;
+          img.alt = '';
+          img.loading = 'lazy';
+          a.append(img);
+        }
+
+        const isi = el('div', 'min-w-0 ' + (b.gambar ? 'p-3.5' : 'p-[14px_18px]'));
+        if (b.tanggal) isi.append(el('div', 'text-xs font-semibold text-[#fc9001]', b.tanggal));
+        isi.append(el('div', 'mt-0.5 text-[0.97rem] font-bold leading-[1.35]', b.judul));
+        if (b.ringkas) isi.append(el('div', 'mt-1 hidden text-[0.82rem] leading-[1.4] text-white/60 min-[421px]:block', b.ringkas));
+
+        a.append(isi);
+        li.append(a);
+        frag.append(li);
+      }
+
+      list.replaceChildren(frag);
+      selengkapnya?.classList.remove('hidden');
+    } catch (err) {
+      list.replaceChildren();
+      kosong?.classList.remove('hidden');
+    } finally {
+      list.setAttribute('aria-busy', 'false');
+    }
+  }
+
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver((entries, obs) => {
+      if (entries.some((en) => en.isIntersecting)) {
+        obs.disconnect();
+        muatBerita();
+      }
+    }, { rootMargin: '300px' });
+    io.observe(list);
+  } else {
+    muatBerita();
+  }
+})();
+</script>
 </body>
 </html>
