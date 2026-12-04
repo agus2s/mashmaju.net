@@ -4,8 +4,7 @@ declare(strict_types=1);
 /*
  * Konfigurasi default.
  *
- * Nilai tombol dan grup di bawah ini hanya dipakai saat database SQLite
- * pertama kali dibuat. Setelah itu, semuanya diatur dari admin panel.
+ * APP_ENV=production memakai JSON; lingkungan lokal memakai SQLite.
  */
 
 return [
@@ -19,7 +18,10 @@ return [
     'cache_menit'   => 15,       // lama cache berita
     'cache_file'    => __DIR__ . '/cache_berita.json',
 
-    // Database untuk link yang bisa diubah dari admin panel.
+    'app_env'       => getenv('APP_ENV') ?: 'local',
+    // Penyimpanan produksi berbasis JSON. Letakkan di folder data yang terlindungi.
+    'json_file'     => __DIR__ . '/site.json',
+    // Database hanya untuk pengembangan lokal.
     'db_file'       => __DIR__ . '/data/mashmaju.sqlite',
 
     // Akun admin awal. GANTI password ini sebelum/atau segera setelah upload.

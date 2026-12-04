@@ -1,0 +1,40 @@
+{
+    "settings": {
+        "bottom_title": "Sambil sekolah, kamu bisa mondok di:"
+    },
+    "links": {
+        "top": [
+            {
+                "label": "Formulir Pendaftaran",
+                "url": "https://docs.google.com/forms/d/e/1FAIpQLSca-cO6ZUZLT_DMDIPdCiFPti0JQaNqruvZrgkGzjO_c78ptA/viewform"
+            },
+            {
+                "label": "Informasi Pendaftaran",
+                "url": "https://www.masyamsulhuda.sch.id/daftar/"
+            },
+            {
+                "label": "Buku Elektronik",
+                "url": "https://bukusmpmts.mashmaju.net/"
+            }
+        ],
+        "bottom": [
+            {
+                "label": "Pondok Pesantren Syamsul Huda",
+                "url": "https://maps.app.goo.gl/VCKdeLTNHkKoeZS8A"
+            },
+            {
+                "label": "Pondok Pesantren Salafiyah Purwosari",
+                "url": "https://goo.gl/maps/NFywiRNPt4aw43W7A"
+            },
+            {
+                "label": "Pondok Pesantren Assa'idiyyah",
+                "url": "https://goo.gl/maps/Pn5z9wQ8atY1ABBb7"
+            }
+        ]
+    },
+    "admin": {
+        "id": 1,
+        "username": "admin",
+        "password_hash": "$2y$10$WZzyVUBLtnk.KJKVP7ACcO6u4Injtmq1BPV0pfL2RMKc49pFTauTO"
+    }
+}

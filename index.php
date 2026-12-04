@@ -2,7 +2,6 @@
 declare(strict_types=1);
 
 $cfg = require __DIR__ . '/config.php';
-require __DIR__ . '/lib/db.php';
 
 /* =====================================================
    FUNGSI
@@ -202,33 +201,22 @@ function ikon(string $nama): string
 }
 
 /* =====================================================
-   LINK DINAMIS DARI SQLITE (diatur lewat admin.php)
+   TAUTAN DIBACA LANGSUNG DARI JSON
    ===================================================== */
-try {
-    $db = db($cfg);
-
-    $cfg['tombol'] = array_map(
-        static fn(array $link): array => [
-            'teks' => $link['label'],
-            'url'  => $link['url'],
-        ],
-        links_get($db, 'top')
-    );
-
-    $judulGrup = setting_get($db, 'bottom_title');
-    if ($judulGrup !== null) {
-        $cfg['grup']['judul'] = $judulGrup;
-    }
-
-    $cfg['grup']['tombol'] = array_map(
-        static fn(array $link): array => [
-            'teks' => $link['label'],
-            'url'  => $link['url'],
-        ],
-        links_get($db, 'bottom')
-    );
-} catch (Throwable $e) {
-    error_log('Gagal memuat link dari SQLite: ' . $e->getMessage());
+$jsonFile = (string) ($cfg['json_file'] ?? __DIR__ . '/site.json');
+$jsonData = is_file($jsonFile) ? json_decode((string) file_get_contents($jsonFile), true) : null;
+if (is_array($jsonData) && isset($jsonData['links'], $jsonData['settings'])) {
+    $cfg['tombol'] = array_map(static fn(array $link): array => [
+        'teks' => (string) ($link['label'] ?? ''), 'url' => (string) ($link['url'] ?? ''),
+    ], $jsonData['links']['top'] ?? []);
+    $cfg['grup']['judul'] = (string) ($jsonData['settings']['bottom_title'] ?? $cfg['grup']['judul']);
+    $cfg['grup']['tombol'] = array_map(static fn(array $link): array => [
+        'teks' => (string) ($link['label'] ?? ''), 'url' => (string) ($link['url'] ?? ''),
+    ], $jsonData['links']['bottom'] ?? []);
+} elseif (is_file($jsonFile)) {
+    error_log('Format file konfigurasi JSON tidak valid: ' . $jsonFile);
+} else {
+    error_log('File konfigurasi JSON tidak ditemukan: ' . $jsonFile);
 }
 
 /* =====================================================

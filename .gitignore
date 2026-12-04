@@ -1,4 +1,4 @@
-# Cache berita dan database SQLite yang dibuat otomatis oleh aplikasi
+# Cache berita dan penyimpanan lokal/produksi yang dibuat otomatis oleh aplikasi
 /cache_berita.json
 /data/*.sqlite
 /data/*.sqlite-*

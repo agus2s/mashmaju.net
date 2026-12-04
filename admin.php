@@ -4,6 +4,11 @@ declare(strict_types=1);
 $cfg = require __DIR__ . '/config.php';
 require __DIR__ . '/lib/db.php';
 
+if (($cfg['app_env'] ?? 'local') === 'production') {
+    http_response_code(404);
+    exit;
+}
+
 /* =====================================================
    SESI & UTILITAS
    ===================================================== */
@@ -129,7 +134,7 @@ $db = null;
 $dbError = null;
 
 try {
-    $db = db($cfg);
+    $db = json_store($cfg);
 } catch (Throwable $e) {
     $dbError = $e->getMessage();
 }
@@ -143,7 +148,7 @@ $topErrors      = [];
 $bottomErrors   = [];
 $passwordErrors = [];
 
-if ($db instanceof PDO) {
+if ($db !== null) {
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         csrf_check();
         $action = (string) ($_POST['action'] ?? '');
@@ -168,9 +173,7 @@ if ($db instanceof PDO) {
             $username = trim((string) ($_POST['username'] ?? ''));
             $password = (string) ($_POST['password'] ?? '');
 
-            $stmt = $db->prepare('SELECT * FROM admin_users WHERE username = ? LIMIT 1');
-            $stmt->execute([$username]);
-            $user = $stmt->fetch();
+            $user = admin_by_username($db, $username);
 
             if ($user && password_verify($password, (string) $user['password_hash'])) {
                 session_regenerate_id(true);
@@ -186,9 +189,7 @@ if ($db instanceof PDO) {
 
     $adminId = (int) ($_SESSION['admin_id'] ?? 0);
     if ($adminId > 0) {
-        $stmt = $db->prepare('SELECT * FROM admin_users WHERE id = ? LIMIT 1');
-        $stmt->execute([$adminId]);
-        $currentAdmin = $stmt->fetch() ?: null;
+        $currentAdmin = admin_by_id($db, $adminId);
 
         if ($currentAdmin === null) {
             unset($_SESSION['admin_id']);
@@ -248,11 +249,7 @@ if ($db instanceof PDO) {
             }
 
             if (!$passwordErrors) {
-                $stmt = $db->prepare('UPDATE admin_users SET password_hash = ? WHERE id = ?');
-                $stmt->execute([
-                    password_hash($new, PASSWORD_DEFAULT),
-                    (int) $currentAdmin['id'],
-                ]);
+                admin_password_set($db, (int) $currentAdmin['id'], password_hash($new, PASSWORD_DEFAULT));
                 session_regenerate_id(true);
                 flash('success', 'Password admin berhasil diubah.');
                 redirect('admin.php');

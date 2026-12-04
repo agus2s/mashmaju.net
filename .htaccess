@@ -71,7 +71,7 @@ ServerSignature Off
 # ---------------------------------------------------------
 #  Lindungi file sensitif
 # ---------------------------------------------------------
-<FilesMatch "^(\.env.*|\.git.*|.*\.log|.*\.sqlite(?:-.*)?|cache_berita\.json|config\.php|package(-lock)?\.json|vite\.config\.js)$">
+<FilesMatch "^(\.env.*|\.git.*|.*\.log|.*\.sqlite(?:-.*)?|cache_berita\.json|site\.json|config\.php|package(-lock)?\.json|vite\.config\.js)$">
   <IfModule mod_authz_core.c>
     Require all denied
   </IfModule>

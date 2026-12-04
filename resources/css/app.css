@@ -7,3 +7,34 @@
 
 @source "../../index.php";
 @source "../../admin.php";
+
+@media (min-width: 960px) {
+  body {
+    position: relative;
+    isolation: isolate;
+    background-image: url("../../assets/img/school-doodles.svg");
+    background-repeat: repeat;
+    background-size: 216px 312px;
+  }
+
+  body::before {
+    position: fixed;
+    z-index: -1;
+    inset: 0;
+    content: "";
+    pointer-events: none;
+    background: linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.2) 0%,
+      rgba(255, 255, 255, 0.32) 12%,
+      rgba(255, 255, 255, 0.78) 22%,
+      rgba(255, 255, 255, 0.99) 32%,
+      rgba(255, 255, 255, 0.99) 68%,
+      rgba(255, 255, 255, 0.78) 78%,
+      rgba(255, 255, 255, 0.32) 88%,
+      rgba(255, 255, 255, 0.2) 100%
+    );
+  }
+
+  body > main { position: relative; z-index: 1; }
+}
