@@ -1,5 +1,7 @@
-# Cache berita yang dibuat otomatis oleh aplikasi
+# Cache berita dan database SQLite yang dibuat otomatis oleh aplikasi
 /cache_berita.json
+/data/*.sqlite
+/data/*.sqlite-*
 
 # Dependensi dan cache build frontend
 node_modules/

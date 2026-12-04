@@ -13,7 +13,7 @@ ServerSignature Off
   RewriteEngine On
 
   # Blokir direktori yang tidak boleh diakses publik
-  RewriteRule ^(?:node_modules|resources|\.git)(?:/|$) - [F,L]
+  RewriteRule ^(?:node_modules|resources|data|lib|\.git)(?:/|$) - [F,L]
 
   # Redirect HTTP -> HTTPS.
   # Kondisi ke-2 mencegah loop jika proxy meneruskan X-Forwarded-Proto: https
@@ -71,7 +71,7 @@ ServerSignature Off
 # ---------------------------------------------------------
 #  Lindungi file sensitif
 # ---------------------------------------------------------
-<FilesMatch "^(\.env.*|\.git.*|.*\.log|cache_berita\.json|package(-lock)?\.json|vite\.config\.js)$">
+<FilesMatch "^(\.env.*|\.git.*|.*\.log|.*\.sqlite(?:-.*)?|cache_berita\.json|config\.php|package(-lock)?\.json|vite\.config\.js)$">
   <IfModule mod_authz_core.c>
     Require all denied
   </IfModule>
