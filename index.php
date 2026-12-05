@@ -230,6 +230,15 @@ if (($_GET['berita'] ?? '') === '1') {
 }
 
 $alamat = alamat_web($cfg['domain']);
+
+/** Informasi lembaga yang ditampilkan bergantian pada slideshow */
+$unitSlideshow = [
+    ['nama' => 'Masjid Syamsul Huda', 'ikon' => 'fa-mosque', 'deskripsi' => 'Pusat ibadah dan kegiatan keislaman bagi keluarga besar Syamsul Huda.'],
+    ['nama' => 'Pondok Pesantren Syamsul Huda', 'ikon' => 'fa-house-chimney', 'deskripsi' => 'Lingkungan pendidikan pesantren untuk belajar, beribadah, dan membentuk akhlak.'],
+    ['nama' => 'PAUD Syamsul Huda', 'ikon' => 'fa-child-reaching', 'deskripsi' => 'Pendidikan anak usia dini yang mendukung tumbuh kembang dan kesiapan belajar.'],
+    ['nama' => 'MTs Syamsul Huda', 'ikon' => 'fa-school', 'deskripsi' => 'Pendidikan madrasah tingkat menengah pertama dengan penguatan ilmu dan karakter.'],
+    ['nama' => 'MA Syamsul Huda', 'ikon' => 'fa-graduation-cap', 'deskripsi' => 'Madrasah Aliyah yang menyiapkan generasi cerdas, moderat, dan berdaya saing.'],
+];
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -245,7 +254,7 @@ $alamat = alamat_web($cfg['domain']);
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&amp;display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/app.css">
+<link rel="stylesheet" href="assets/css/app.css?v=<?= e((string) (@filemtime(__DIR__ . '/assets/css/app.css') ?: 0)) ?>">
 <meta property="og:image" content="<?= e($cfg['logo']) ?>">
 <link rel="icon" href="<?= e($cfg['logo']) ?>">
 </head>
@@ -291,10 +300,31 @@ $alamat = alamat_web($cfg['domain']);
     <?php endforeach; ?>
   <?php endif; ?>
 
-  <div class="mx-auto mt-[30px] hidden text-[0.88rem] text-slate-600 md:block">
-    <img class="mx-auto mb-2.5 block h-36 w-36 rounded-xl border border-slate-200 bg-white p-2 shadow-sm" src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&amp;data=<?= e(rawurlencode($alamat['url'])) ?>" alt="QR code untuk membuka <?= e($alamat['tampil']) ?>" width="144" height="144" loading="lazy">
-    <div class="text-base font-semibold text-[#15803d] md:text-lg">Scan untuk mengakses <?= e($alamat['tampil']) ?> di ponsel!</div>
-  </div>
+  <section class="unit-slideshow" aria-label="Lembaga Syamsul Huda">
+    <div class="unit-slideshow-stage" id="unit-slideshow">
+      <?php foreach ($unitSlideshow as $i => $unit): ?>
+        <article class="unit-slide<?= $i === 0 ? ' is-active' : '' ?>" aria-hidden="<?= $i === 0 ? 'false' : 'true' ?>">
+          <span class="unit-slide-icon" aria-hidden="true"><i class="fa-solid <?= e($unit['ikon']) ?>"></i></span>
+          <div class="unit-slide-copy">
+            <h2 class="unit-slide-name"><?= e($unit['nama']) ?></h2>
+            <p class="unit-slide-description"><?= e($unit['deskripsi']) ?></p>
+          </div>
+        </article>
+      <?php endforeach; ?>
+    </div>
+  </section>
+
+  <button class="qr-fab" id="qr-open" type="button" aria-haspopup="dialog" aria-controls="qr-dialog" aria-label="Tampilkan kode QR">
+    <i class="fa-solid fa-qrcode" aria-hidden="true"></i><span>QR</span>
+  </button>
+  <dialog class="qr-dialog" id="qr-dialog" aria-labelledby="qr-title">
+    <form method="dialog" class="qr-dialog-close-wrap">
+      <button class="qr-dialog-close" aria-label="Tutup kode QR">&times;</button>
+    </form>
+    <h2 id="qr-title">Buka di ponsel</h2>
+    <img src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&amp;data=<?= e(rawurlencode($alamat['url'])) ?>" alt="Kode QR untuk membuka <?= e($alamat['tampil']) ?>" width="160" height="160">
+    <p>Pindai kode ini untuk mengakses <?= e($alamat['tampil']) ?>.</p>
+  </dialog>
 
   <footer class="mt-[34px] text-xs text-slate-500">&copy; <?= date('Y') ?> <?= e($cfg['nama']) ?></footer>
 </main>
@@ -305,6 +335,27 @@ $alamat = alamat_web($cfg['domain']);
   const list = document.getElementById('daftar-berita');
   const kosong = document.getElementById('berita-kosong');
   const selengkapnya = document.getElementById('berita-selengkapnya');
+  const qrDialog = document.getElementById('qr-dialog');
+  document.getElementById('qr-open')?.addEventListener('click', () => qrDialog?.showModal());
+
+  const unitSlideshow = document.getElementById('unit-slideshow');
+  if (unitSlideshow) {
+    const slides = Array.from(unitSlideshow.querySelectorAll('.unit-slide'));
+    if (slides.length > 1) {
+      let activeIndex = 0;
+      window.setInterval(() => {
+        const outgoing = slides[activeIndex];
+        outgoing.classList.remove('is-active');
+        outgoing.classList.add('is-leaving');
+        outgoing.setAttribute('aria-hidden', 'true');
+        activeIndex = (activeIndex + 1) % slides.length;
+        slides[activeIndex].classList.add('is-active');
+        slides[activeIndex].setAttribute('aria-hidden', 'false');
+        window.setTimeout(() => outgoing.classList.remove('is-leaving'), 450);
+      }, 5000);
+    }
+  }
+
   if (!list) return;
 
   let sudahDimuat = false;
